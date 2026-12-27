@@ -1,3 +1,4 @@
+
 from fastapi import APIRouter, Depends
 
 from starlette.concurrency import run_in_threadpool
@@ -13,6 +14,10 @@ from app.schemas.ask import (
 
 from app.services.ai_service import (
     classify_match_question,
+)
+
+from app.services.local_intent_service import (
+    classify_local_question,
 )
 
 from app.services.ask_service import (
@@ -33,14 +38,20 @@ async def ask_match(
     user: User = Depends(require_fan),
 ):
 
-    intent = await classify_match_question(
+    intents = classify_local_question(
         data.question
     )
+
+    if intents is None:
+
+        intents = await classify_match_question(
+            data.question
+        )
 
     answer = await run_in_threadpool(
         answer_match_question,
         match_id,
-        intent,
+        intents,
     )
 
     return {

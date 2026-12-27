@@ -1,26 +1,35 @@
 import { useParams } from "react-router-dom";
 import { useMatchData } from "../../hooks/useMatchData";
+import { useAuth } from "../../hooks/useAuth";
 
 import LiveScoreboard from "../../components/scoreboard/LiveScoreboard";
-
 import ConnectionStatus from "../../components/common/ConnectionStatus";
-
 import Loader from "../../components/common/Loader";
-
 import ErrorMessage from "../../components/common/ErrorMessage";
-
 import BallFeed from "../../components/commentary/BallFeed";
-
-import { Target, Trophy, MessagesSquare, Sparkles } from "lucide-react";
-
-import Card from "../../components/common/Card";
-import EmptyState from "../../components/common/EmptyState";
+import PredictionPanel from "../../components/predictions/PredictionPanel";
+import PredictionResult from "../../components/predictions/PredictionResult";
+import Leaderboard from "../../components/leaderboard/LeaderBoard";
+import ChatWindow from "../../components/chat/ChatWindow";
+import AskMatch from "../../components/ask-match/AskMatch";
 
 export default function MatchPage() {
   const { matchId } = useParams();
+  const { user } = useAuth();
 
-  const { match, balls, loading, error, status, retry } = useMatchData(matchId);
-
+  const {
+    match,
+    balls,
+    messages,
+    leaderboard,
+    predictionResult,
+    refreshSecondaryData,
+    addMessage,
+    loading,
+    error,
+    status,
+    retry,
+  } = useMatchData(matchId);
   if (loading) {
     return <Loader message="Connecting to the live match..." />;
   }
@@ -67,35 +76,29 @@ export default function MatchPage() {
         <div className="space-y-6 lg:col-span-8">
           <BallFeed balls={balls} innings={match.innings} status={status} />
 
-          <Card title="Fan Chat" icon={MessagesSquare}>
-            <EmptyState
-              title="Join the conversation"
-              message="Connect with other cricket fans."
-            />
-          </Card>
+          <ChatWindow
+            matchId={matchId}
+            messages={messages}
+            status={status}
+            onMessageSent={addMessage}
+          />
         </div>
 
         <aside className="space-y-6 lg:col-span-4">
-          <Card title="Predict & Earn Points" icon={Target}>
-            <EmptyState
-              title="Next over prediction"
-              message="Predict the runs scored in the next over."
-            />
-          </Card>
+          <PredictionPanel match={match} balls={balls} status={status} />
 
-          <Card title="Leaderboard" icon={Trophy}>
-            <EmptyState
-              title="Fan rankings"
-              message="Prediction points will appear here."
-            />
-          </Card>
+          <PredictionResult result={predictionResult} />
 
-          <Card title="Ask the Match" icon={Sparkles}>
-            <EmptyState
-              title="AI Cricket Assistant"
-              message="Ask questions about the current match."
-            />
-          </Card>
+          <Leaderboard
+            leaderboard={leaderboard}
+            status={status}
+            onRefresh={refreshSecondaryData}
+          />
+
+          <AskMatch
+                key={`${matchId}:${user?.id ?? "guest"}`}
+                matchId={matchId}
+          />
         </aside>
       </div>
     </div>
