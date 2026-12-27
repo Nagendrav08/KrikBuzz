@@ -1,20 +1,44 @@
+import { Routes, Route, Navigate } from "react-router-dom";
 
-function App() {
-  return (
-    <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center">
-      <h1 className="text-5xl font-bold text-emerald-400">
-        KrikBuzz Live
-      </h1>
+import MainLayout from "./components/layout/MainLayout";
+import ProtectedRoute from "./components/common/ProtectedRoute";
 
-      <p className="text-slate-300 mt-4 text-lg">
-        Your AI-powered live cricket match centre
-      </p>
+import LoginPage from "./pages/Login/LoginPage";
+import SignupPage from "./pages/Signup/SignupPage";
+import MatchPage from "./pages/Match/MatchPage";
+import AdminPage from "./pages/Admin/AdminPage";
 
-      <span className="mt-6 px-4 py-2 rounded-full bg-emerald-500/20 text-emerald-400">
-        Frontend Ready
-      </span>
-    </div>
-  )
+import { useParams } from "react-router-dom";
+
+function MatchRoute() {
+  const { matchId } = useParams();
+
+  return <MatchPage key={matchId} />;
 }
 
-export default App
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+
+      <Route path="/signup" element={<SignupPage />} />
+
+      <Route element={<MainLayout />}>
+        <Route index element={<Navigate to="/match/demo" replace />} />
+
+        <Route path="/match/:matchId" element={<MatchRoute />} />
+
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute role="admin">
+              <AdminPage />
+            </ProtectedRoute>
+          }
+        />
+      </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
