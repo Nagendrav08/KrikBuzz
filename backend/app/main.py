@@ -15,6 +15,7 @@ from app.database.connection import SessionLocal
 from app.services.match_service import seed_demo_match
 from app.simulator.match_simulator import run_simulator
 from app.api.routes import predictions, leaderboard
+from app.api.routes import chat
 
 
 def initialize_match():
@@ -91,4 +92,10 @@ app.include_router(
     leaderboard.router,
     prefix="/api",
     tags=["Leaderboard"],
+)
+
+app.include_router(
+    chat.router,
+    prefix="/api",
+    tags=["Chat"],
 )

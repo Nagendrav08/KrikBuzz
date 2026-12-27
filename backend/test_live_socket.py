@@ -28,12 +28,19 @@ async def main():
     print("Connecting to KrikBuzz...")
     print("Starting sequence:", last_seq)
 
+    
     async with websockets.connect(url) as socket:
         print("WebSocket connected successfully!")
 
         while True:
             message = await socket.recv()
             ball = json.loads(message)
+
+            if ball.get("type") == "chat":
+                print(
+                    f"CHAT | {ball['name']}: {ball['text']}"
+                )
+                continue
 
             if ball.get("type") == "ball":
                 print(
@@ -49,4 +56,7 @@ async def main():
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        print("\nWebSocket test stopped successfully.")
