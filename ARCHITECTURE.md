@@ -734,7 +734,23 @@ After reconnecting, it received sequences 5079 through 5082 in order and continu
 
 The automated suite covers selected integration scenarios. It does not constitute exhaustive functional, security or performance testing.
 
-## 14. Planned Deployment Architecture
+### Manual Production Verification
+
+Test date: December 27, 2026. The developer reported the following results against the deployed application, independently of local servers.
+
+| Feature                                         |    Passed |
+| ----------------------------------------------- | --------: |
+| Authentication and role-based access            |       3/3 |
+| Live scoring, WebSocket delivery and replay     |       4/4 |
+| Predictions and leaderboard                     |       3/3 |
+| Chat, moderation and rate limiting              |       4/4 |
+| AI commentary and grounded Q&A                  |       4/4 |
+| Mobile layout, routing and public accessibility |       3/3 |
+| **Total**                                       | **21/21** |
+
+The reconnection check included a 15-second network interruption. The AI checks included current score, top scorer, unsupported future questions and eventual commentary updates. These are manual functional checks, not production load measurements or an uptime guarantee.
+
+## 14. Production Deployment Architecture
 
 ```mermaid
 flowchart TB
@@ -760,7 +776,47 @@ Production environment variables must configure the correct frontend origin, dat
 
 Secrets remain exclusively in backend environment configuration.
 
-Deployment verification is pending.
+### Deployed Services
+
+| Service           | Deployment                                            |
+| ----------------- | ----------------------------------------------------- |
+| Frontend          | [Vercel](https://krikbuzz-teal.vercel.app)            |
+| Backend           | [Render](https://krikbuzz-backend-ge3y.onrender.com)  |
+| API health        | https://krikbuzz-backend-ge3y.onrender.com/api/health |
+| API documentation | https://krikbuzz-backend-ge3y.onrender.com/docs       |
+| Database          | Supabase PostgreSQL                                   |
+| Rate limiting     | Upstash Redis                                         |
+| AI                | Google Gemini (`gemini-3.1-flash-lite`)               |
+| Source            | https://github.com/Nagendrav08/KrikBuzz               |
+
+### Render Configuration
+
+- Branch: `main`; root directory: `backend`.
+- Runtime: Python 3.12.10, configured through `.python-version`.
+- Build command: `pip install -r requirements.txt`.
+- Start command: `python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+- Health check path: `/api/health`.
+- Compute: free instance, 0.1 CPU and 512 MB RAM.
+- Auto-deploy: on commit.
+- Production configuration: `APP_ENV=production`, `DEBUG=false` and `FRONTEND_URL=https://krikbuzz-teal.vercel.app` are the intended settings. Keep credentials in Render environment variables, not Git.
+
+The existing hosted database must have the Alembic migrations applied. The local simulator should remain stopped when the cloud simulator uses the same database.
+
+### Vercel Configuration
+
+- Root directory: `frontend`; framework preset: Vite.
+- Build command: `npm run build`; output directory: `dist`.
+- `VITE_API_URL=https://krikbuzz-backend-ge3y.onrender.com/api`
+- `VITE_WS_URL=wss://krikbuzz-backend-ge3y.onrender.com/ws`
+- `vercel.json` rewrites application routes to `index.html` for client-side routing.
+
+Vite environment variables are public client configuration, not a place for secrets.
+
+### Deployment Verification and Availability
+
+The developer reported successful production verification on December 27, 2026, including incognito access without local servers, live delivery updates, reconnection and AI features. All 21 manual checks passed.
+
+Render's free instance can spin down during inactivity. This pauses the simulator and commentary worker until the service resumes, and can introduce cold-start delays. Continuous simulation and availability through January 31 are not guaranteed. An always-on hosting plan and monitoring would be needed to reduce this risk. Hosted database, Redis and Gemini quotas also constrain sustained operation.
 
 ## 15. Technology Selection and Trade-offs
 
@@ -855,7 +911,9 @@ Redis Pub/Sub alone does not provide durable event replay. PostgreSQL delivery h
 - No AI innings summary.
 - No comprehensive accessibility audit.
 - No production-scale performance testing.
-- Production uptime has not yet been verified.
+- Free Render hosting may suspend the simulator during inactivity and introduce cold starts.
+- Continuous availability through January 31 has not been established.
+- Hosted service quotas and storage growth require monitoring.
 
 ## 18. Conclusion
 
@@ -863,4 +921,4 @@ KrikBuzz Live demonstrates a modular real-time full-stack application combining 
 
 The architecture prioritizes persistent match state, ordered replay, server-side authorization and separation of live delivery processing from AI commentary.
 
-The current implementation provides a foundation for future horizontal scaling, distributed event processing and additional fan-engagement features.
+The deployed implementation passed all 21 reported manual production checks and provides a foundation for future horizontal scaling, distributed event processing and additional fan-engagement features. The free hosting and single-process limitations remain.

@@ -4,6 +4,18 @@ A real-time, full-stack cricket match centre that combines live cricket simulati
 
 Built for the India AI Open — Full Stack Development, Build Level assignment.
 
+## Live Deployment
+
+| Service               | URL                                                   |
+| --------------------- | ----------------------------------------------------- |
+| Live application      | https://krikbuzz-teal.vercel.app                      |
+| Backend API           | https://krikbuzz-backend-ge3y.onrender.com/api        |
+| Swagger documentation | https://krikbuzz-backend-ge3y.onrender.com/docs       |
+| Health check          | https://krikbuzz-backend-ge3y.onrender.com/api/health |
+| GitHub repository     | https://github.com/Nagendrav08/KrikBuzz               |
+
+The deployed application runs independently of the local development environment. Register a fan account on the live application to try authenticated features. The free backend may require a cold start after inactivity.
+
 ## Features
 
 - **Live Scoreboard:** Real-time runs, wickets, overs, innings and run rate.
@@ -59,6 +71,8 @@ KrikBuzz/
 │   ├── alembic/
 │   ├── tests/
 │   ├── .env.example
+│   ├── .python-version
+│   ├── create_admin.py
 │   ├── alembic.ini
 │   └── requirements.txt
 ├── frontend/
@@ -71,6 +85,7 @@ KrikBuzz/
 │   │   ├── App.jsx
 │   │   └── main.jsx
 │   ├── .env.example
+│   ├── vercel.json
 │   └── package.json
 ├── .gitignore
 ├── README.md
@@ -439,19 +454,37 @@ Verified results:
 - JavaScript bundle: approximately 129.41 KB gzipped.
 - CSS bundle: approximately 6.65 KB gzipped.
 
+### Production Verification
+
+Test date: December 27, 2026.
+
+The developer reported the following manual end-to-end checks as passed against the deployed application, with the local backend stopped.
+
+| Feature                          |    Passed | Checks                                                                                                             |
+| -------------------------------- | --------: | ------------------------------------------------------------------------------------------------------------------ |
+| Authentication and authorization |       3/3 | Incognito signup, login/logout, admin access restriction                                                           |
+| Live scoring and WebSockets      |       4/4 | Score updates, approximately three-second deliveries, two-window fan-out, recovery after a 15-second disconnection |
+| Predictions                      |       3/3 | Submission, duplicate rejection, points and leaderboard updates                                                    |
+| Fan chat                         |       4/4 | Normal message, cross-window delivery, abuse rejection, rate limiting                                              |
+| AI features                      |       4/4 | Commentary updates, current score, top scorer, unsupported question refusal                                        |
+| User experience                  |       3/3 | Mobile device mode, match route refresh, incognito access without local servers                                    |
+| **Total**                        | **21/21** | **No reported failures**                                                                                           |
+
+These are manual functional checks, not a production load test or a guarantee of continuous availability. The 50-client automated test described above was performed locally.
+
 ## Assignment Feature Status
 
-| Requirement                                       | Implementation Status                                 |
-| ------------------------------------------------- | ----------------------------------------------------- |
-| M1 - Authentication and role enforcement          | Implemented and tested                                |
-| M2 - Persistent live deliveries and scoreboard    | Implemented                                           |
-| M3 - WebSocket broadcasting and replay            | Implemented and locally tested                        |
-| M4 - Predictions and leaderboard                  | Implemented                                           |
-| M5 - Real-time chat, moderation and rate limiting | Implemented and tested                                |
-| M6 - AI commentary and grounded match Q&A         | Implemented with commentary latency limitations       |
-| M7 - Responsive interface and product quality     | Implemented; accessibility coverage is not exhaustive |
-| G1 - Multi-instance WebSocket broadcasting        | Not implemented                                       |
-| G2 - AI innings summary                           | Not implemented                                       |
+| Requirement                                       | Implementation Status                                            |
+| ------------------------------------------------- | ---------------------------------------------------------------- |
+| M1 - Authentication and role enforcement          | Implemented and tested                                           |
+| M2 - Persistent live deliveries and scoreboard    | Implemented                                                      |
+| M3 - WebSocket broadcasting and replay            | Implemented; local automated and production manual checks passed |
+| M4 - Predictions and leaderboard                  | Implemented                                                      |
+| M5 - Real-time chat, moderation and rate limiting | Implemented and tested                                           |
+| M6 - AI commentary and grounded match Q&A         | Implemented with commentary latency limitations                  |
+| M7 - Responsive interface and product quality     | Implemented; accessibility coverage is not exhaustive            |
+| G1 - Multi-instance WebSocket broadcasting        | Not implemented                                                  |
+| G2 - AI innings summary                           | Not implemented                                                  |
 
 ## Engineering Trade-offs and Limitations
 
@@ -463,8 +496,8 @@ Verified results:
 - AI commentary availability depends on provider quota and service availability.
 - Commentary prompts constrain generated text to delivery facts, but do not mathematically guarantee factual accuracy.
 - Ask the Match supports predefined match-data intents rather than unrestricted questions.
-- Production-scale load testing beyond 50 simultaneous clients has not been performed.
-- Production hosting availability and uptime remain to be verified.
+- The 50-client load test was local; production-scale load testing has not been performed.
+- Render free compute can spin down during inactivity, interrupting the simulator and causing cold-start delays. Continuous availability through January 31, 2027 is not guaranteed.
 
 ## AI Usage Log
 
@@ -491,20 +524,47 @@ The runtime application uses Google Gemini for commentary, moderation and comple
 
 ## Deployment
 
-Planned deployment architecture:
+### Production Infrastructure
 
-- Frontend: Vercel
-- Backend: Render
-- PostgreSQL: Supabase
-- Redis: Upstash
+| Component     | Hosting / configuration                                                         |
+| ------------- | ------------------------------------------------------------------------------- |
+| Frontend      | Vercel, Vite, root directory `frontend`                                         |
+| Backend       | Render, Frankfurt, free compute (0.1 CPU, 512 MB RAM), root directory `backend` |
+| Database      | Supabase PostgreSQL                                                             |
+| Rate limiting | Upstash Redis                                                                   |
+| AI            | Google Gemini                                                                   |
 
-The production frontend must use the deployed HTTPS API URL and secure WSS WebSocket URL.
+### Render Backend
 
-The backend must allow the deployed frontend origin through its CORS configuration.
+- Python version: `3.12.10`
+- Branch: `main`
+- Build command: `pip install -r requirements.txt`
+- Start command: `python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Health check: `/api/health`
+- Auto-deploy: On Commit
 
-A single backend process should be used with the current simulator and WebSocket architecture.
+Configure backend secrets in Render environment variables, using the keys in `backend/.env.example`. Set `APP_ENV=production`, `DEBUG=false`, `PYTHON_VERSION=3.12.10` and `FRONTEND_URL=https://krikbuzz-teal.vercel.app`. Keep the simulator and commentary worker enabled. Apply Alembic migrations before starting against a new database; the deployed database already had its migrations applied.
 
-Production deployment and live URL verification are pending.
+Use a single backend process with the current in-memory WebSocket manager and simulator. Do not run a local simulator against the same production database simultaneously.
+
+### Vercel Frontend
+
+- Framework preset: Vite
+- Root directory: `frontend`
+- Build command: `npm run build`
+- Output directory: `dist`
+- SPA routing: `frontend/vercel.json` rewrites client routes to `index.html`.
+
+Production environment variables:
+
+```env
+VITE_API_URL=https://krikbuzz-backend-ge3y.onrender.com/api
+VITE_WS_URL=wss://krikbuzz-backend-ge3y.onrender.com/ws
+```
+
+Only public endpoint URLs belong in frontend environment variables. Never expose database credentials, Redis tokens, JWT secrets or Gemini API keys in Vite variables.
+
+The production frontend origin is configured in the backend CORS settings. Deployment and manual production verification were completed on December 27, 2026. Free-tier sleeping and external service quotas remain operational limitations; uninterrupted hosting is not guaranteed.
 
 ## Architecture
 
