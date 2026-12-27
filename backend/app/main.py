@@ -1,4 +1,9 @@
 import asyncio
+import logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(levelname)s: %(name)s: %(message)s",
+)
 
 from contextlib import (
     asynccontextmanager,
@@ -16,6 +21,10 @@ from app.services.match_service import seed_demo_match
 from app.simulator.match_simulator import run_simulator
 from app.api.routes import predictions, leaderboard
 from app.api.routes import chat
+from app.workers.commentary_worker import (
+    run_commentary_worker,
+)
+from app.api.routes import ask
 
 
 def initialize_match():
@@ -23,8 +32,81 @@ def initialize_match():
         seed_demo_match(db)
 
 
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+
+    await asyncio.to_thread(initialize_match)
+
+    tasks = []
+
+    try:
+        if settings.SIMULATOR_ENABLED:
+            tasks.append(
+                asyncio.create_task(run_simulator())
+            )
+            print("Ball simulator started")
+
+        if settings.COMMENTARY_ENABLED:
+            tasks.append(
+                asyncio.create_task(
+                    run_commentary_worker()
+                )
+            )
+            print("AI commentary worker started")
+
+        yield
+
+    finally:
+        for task in tasks:
+            task.cancel()
+
+        if tasks:
+            await asyncio.gather(
+                *tasks,
+                return_exceptions=True,
+            )
+
+        print("Background workers stopped")
+
+
+    await asyncio.to_thread(
+        initialize_match
+    )
+
+    tasks = []
+
+    if settings.SIMULATOR_ENABLED:
+
+        tasks.append(
+            asyncio.create_task(
+                run_simulator()
+            )
+        )
+
+    if settings.COMMENTARY_ENABLED:
+
+        tasks.append(
+            asyncio.create_task(
+                run_commentary_worker()
+            )
+        )
+
+    try:
+
+        yield
+
+    finally:
+
+        for task in tasks:
+            task.cancel()
+
+        await asyncio.gather(
+            *tasks,
+            return_exceptions=True,
+        )
+
     await asyncio.to_thread(initialize_match)
 
     simulator_task = None
@@ -98,4 +180,11 @@ app.include_router(
     chat.router,
     prefix="/api",
     tags=["Chat"],
+)
+
+
+app.include_router(
+    ask.router,
+    prefix="/api",
+    tags=["Ask the Match"],
 )

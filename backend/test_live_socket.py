@@ -36,6 +36,13 @@ async def main():
             message = await socket.recv()
             ball = json.loads(message)
 
+            if ball.get("type") == "commentary":
+                print(
+                    f"AI | Seq: {ball['seq']} | "
+                    f"{ball['commentary']}"
+                )
+                continue
+
             if ball.get("type") == "chat":
                 print(
                     f"CHAT | {ball['name']}: {ball['text']}"

@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     SIMULATOR_ENABLED: bool = True
     SIMULATOR_INTERVAL_SECONDS: float = 3.0
 
+    COMMENTARY_ENABLED: bool = True
+    COMMENTARY_BATCH_SIZE: int = 10
+    COMMENTARY_POLL_SECONDS: float = 5.0
+
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
         env_file_encoding="utf-8",
