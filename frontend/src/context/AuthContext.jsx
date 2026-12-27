@@ -1,12 +1,7 @@
-
-import {
-  createContext,
-  useState,
-} from "react";
+import { useState } from "react";
 
 import { authService } from "../services/authService";
-export const AuthContext = createContext(null);
-
+import { AuthContext } from "./authContextObject.js";
 function getStoredUser() {
   try {
     return JSON.parse(
