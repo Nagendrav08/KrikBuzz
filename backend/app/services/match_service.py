@@ -1,6 +1,14 @@
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import update
+
+from app.models.prediction import Prediction
+
+from app.services.prediction_service import (
+    settle_predictions,
+    get_leaderboard,
+)
 
 from app.models.match import Match
 from app.models.ball import Ball
@@ -171,13 +179,57 @@ def simulate_ball(db: Session, match_id: str):
 
     match.last_seq += 1
 
+    
     db.add(ball)
-
     db.flush()
     db.refresh(ball)
 
     result = serialize_ball(ball)
+
     result["scoreboard"] = serialize_match(match)
+
+    over_finished = (
+        ball.is_legal
+        and match.legal_balls % 6 == 0
+    )
+
+    innings_finished = (
+        match.wickets >= 10
+        or match.legal_balls >= match.max_overs * 6
+    )
+
+    if over_finished or innings_finished:
+
+        settlement = settle_predictions(
+            db,
+            match.id,
+            ball.innings,
+            ball.over,
+        )
+
+        result["prediction_result"] = settlement
+
+        if innings_finished:
+
+            # Cancel predictions for overs that
+            # will never take place.
+            db.execute(
+                update(Prediction)
+                .where(
+                    Prediction.match_id == match.id,
+                    Prediction.innings == ball.innings,
+                    Prediction.over > ball.over,
+                    Prediction.status == "pending",
+                )
+                .values(status="cancelled")
+            )
+
+        db.flush()
+
+        result["leaderboard"] = get_leaderboard(
+            db,
+            match.id,
+        )
 
     db.commit()
 
