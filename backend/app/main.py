@@ -4,6 +4,7 @@ from contextlib import (
     asynccontextmanager,
     suppress,
 )
+from app.realtime.websocket_routes import router as ws_router
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -75,3 +76,6 @@ app.include_router(
     prefix="/api",
     tags=["Matches"],
 )
+
+
+app.include_router(ws_router)

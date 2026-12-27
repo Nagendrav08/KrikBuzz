@@ -1,3 +1,5 @@
+from starlette.concurrency import run_in_threadpool
+from app.realtime.websocket_manager import manager
 from fastapi import (
     APIRouter,
     Depends,
@@ -44,13 +46,15 @@ def list_balls(
     }
 
 
+
 @router.post("/{match_id}/simulate")
-def simulate(
+async def simulate(
     match_id: str,
     db: Session = Depends(get_db),
     admin: User = Depends(require_admin),
 ):
-    result = match_service.simulate_ball(
+    result = await run_in_threadpool(
+        match_service.simulate_ball,
         db,
         match_id,
     )
@@ -60,5 +64,10 @@ def simulate(
             status_code=404,
             detail="Match not found",
         )
+
+    await manager.broadcast(
+        match_id,
+        result,
+    )
 
     return result

@@ -4,6 +4,7 @@ import logging
 from app.core.config import settings
 from app.database.connection import SessionLocal
 from app.services.match_service import simulate_ball
+from app.realtime.websocket_manager import manager
 
 
 logger = logging.getLogger(__name__)
@@ -28,9 +29,15 @@ async def run_simulator():
         started_at = loop.time()
 
         try:
-            await asyncio.to_thread(
+            ball = await asyncio.to_thread(
                 generate_next_ball
             )
+
+            if ball is not None:
+                await manager.broadcast(
+                    "demo",
+                    ball,
+                )
 
         except asyncio.CancelledError:
             raise
